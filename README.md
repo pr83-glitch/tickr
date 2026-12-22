@@ -4,6 +4,49 @@ A clean, customizable clock that lives right inside your terminal window. Alongs
 
 Works on **Linux**, **macOS**, and **Windows** — you can use your keyboard, your mouse, or both.
 
+## Preview
+
+<table>
+  <tr>
+    <td colspan="2" align="center">
+      <img src="docs/images/clock.png" alt="Tickr showing a big clock with the date and weather over a world map"><br>
+      <b>Clock</b><br>Time, date, and local weather over a world map
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <img src="docs/images/system.png" alt="System tab"><br>
+      <b>System</b><br>Schedule a shutdown, reboot, suspend, or log out
+    </td>
+    <td width="50%" align="center" valign="top">
+      <img src="docs/images/pomodoro.png" alt="Pomodoro tab"><br>
+      <b>Pomodoro</b><br>Focus sessions and breaks
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <img src="docs/images/timer.png" alt="Timer tab"><br>
+      <b>Timer</b><br>A simple countdown
+    </td>
+    <td width="50%" align="center" valign="top">
+      <img src="docs/images/zen.png" alt="Zen mode"><br>
+      <b>Zen mode</b><br>Just the clock, nothing else
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <img src="docs/images/customize.png" alt="Customize screen"><br>
+      <b>Customize</b><br>Change the look with a live preview
+    </td>
+    <td width="50%" align="center" valign="top">
+      <img src="docs/images/fonts.png" alt="Font gallery"><br>
+      <b>Font gallery</b><br>125 built-in pixel fonts
+    </td>
+  </tr>
+</table>
+
+*These pictures show different built-in themes and backgrounds. When you first open Tickr, it uses your terminal's own colors, and you can change the look any time by pressing `c`.*
+
 ---
 
 ## Download & Run
