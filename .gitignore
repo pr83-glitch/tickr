@@ -1,0 +1,19 @@
+bin/
+Release/
+*.log
+*.test
+*.out
+*.exe
+/tickr
+.cache/
+.agents/
+Custom Fonts/
+PLAN.md
+TODO.md
+.claude/
+.codex/
+.vscode/
+.env
+.env.*
+*.pem
+*.key
