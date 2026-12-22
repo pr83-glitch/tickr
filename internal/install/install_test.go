@@ -155,6 +155,20 @@ func TestNewestAndUpdate(t *testing.T) {
 	}
 }
 
+func TestNewestFindsX64Names(t *testing.T) {
+	if runtime.GOARCH != "amd64" {
+		t.Skip("x64 names are for amd64 computers")
+	}
+	root, _ := sandbox(t)
+	for _, n := range []string{"tickr-0.4.1-linux-amd64", "tickr-0.4.2-linux-x64", "tickr-0.9.0-linux-arm64"} {
+		os.MkdirAll(filepath.Join(root, n), 0o755)
+		os.WriteFile(filepath.Join(root, n, Name), []byte("x"), 0o755)
+	}
+	if p, v, err := Newest(root); err != nil || v != "0.4.2" || !strings.Contains(p, "linux-x64") {
+		t.Fatalf("newest %q %q %v", p, v, err)
+	}
+}
+
 func TestCompareVersions(t *testing.T) {
 	if CompareVersions("0.10.0", "0.9.9") != 1 || CompareVersions("1.0.0", "1.0.0") != 0 || CompareVersions("1.0", "1.0.1") != -1 {
 		t.Fatal("bad compare")

@@ -21,7 +21,7 @@ import (
 )
 
 // version is set by the Makefile: -ldflags "-X main.version=..."
-var version = "0.4.1"
+var version = "0.4.2"
 
 // releaseDir is where --update looks for new releases. The Makefile sets it
 // to the project's Release folder; TICKR_RELEASE_DIR overrides it.

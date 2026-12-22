@@ -14,7 +14,7 @@ if [ ! -x "$exe" ] && [ -f "$script_dir/../go.mod" ] && [ -d "$script_dir/../cmd
     exe="$src/bin/tickr"
   else
     case $(uname -m) in
-      x86_64 | amd64) arch=amd64 ;;
+      x86_64 | amd64) arch='(x64|amd64)' ;;
       aarch64 | arm64) arch=arm64 ;;
       *) arch=$(uname -m) ;;
     esac

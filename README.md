@@ -55,55 +55,50 @@ Go to the [**Releases** page](https://github.com/pr83-glitch/tickr/releases/late
 
 | Your computer | File to download |
 |---|---|
-| **Windows** (64-bit) | `tickr-windows-amd64.exe` |
-| **macOS** (Apple Silicon — M1, M2, M3, M4) | `tickr-macos-arm64` |
-| **macOS** (older Intel Macs) | `tickr-macos-amd64` |
-| **Linux** (64-bit) | `tickr` (or `tickr-0.4.1-linux-amd64.tar.gz`) |
+| **Windows** (64-bit) | `tickr-0.4.2-windows-x64.zip` |
+| **macOS** (Apple Silicon — M1 or newer) | `tickr-0.4.2-macos-arm64.tar.gz` |
+| **macOS** (older Intel Macs) | `tickr-0.4.2-macos-x64.tar.gz` |
+| **Linux** (64-bit Intel or AMD) | `tickr-0.4.2-linux-x64.tar.gz` |
+
+*(`x64` means a regular 64-bit Intel or AMD computer.)*
 
 ### Windows
 
-1. Open **Windows Terminal** (recommended — it displays the colors, icons, and backgrounds properly).
-2. Go to your Downloads folder and run:
+1. Right-click the downloaded `.zip` file and choose **Extract All**.
+2. Open the extracted folder until you see `tickr.exe`. Right-click an empty spot and choose **Open in Terminal**. (**Windows Terminal** is recommended — it displays the colors, icons, and backgrounds properly.)
+3. Start it:
    ```powershell
-   .\tickr-windows-amd64.exe
+   .\tickr.exe
    ```
-3. *(Optional)* If you want to open it by just typing `tickr` from any folder, rename the file to `tickr.exe` and move it into a folder that Windows checks for commands (such as `%LOCALAPPDATA%\Microsoft\WindowsApps`).
+4. *(Optional)* If you want to open it by just typing `tickr` from any folder, move `tickr.exe` into a folder that Windows checks for commands (such as `%LOCALAPPDATA%\Microsoft\WindowsApps`).
 
 ### macOS
 
-1. Open the **Terminal** app and go to your Downloads folder.
-2. Mark the file as runnable and start it (replace `arm64` with `amd64` if you have an Intel Mac):
+1. Open the **Terminal** app, then unpack the file and start Tickr (on an Intel Mac, replace `arm64` with `x64`):
    ```sh
-   chmod +x tickr-macos-arm64
-   ./tickr-macos-arm64
+   cd ~/Downloads
+   tar -xzf tickr-0.4.2-macos-arm64.tar.gz
+   cd tickr-0.4.2-macos-arm64
+   ./tickr
    ```
-3. **If macOS blocks the app** ("cannot be opened because the developer cannot be verified"), run this once to clear macOS's download block, then launch it again:
+   If your browser already unpacked the download, skip the `tar` line.
+2. **If macOS blocks the app** ("cannot be opened because the developer cannot be verified"), run this once to clear macOS's download block, then launch it again:
    ```sh
-   xattr -d com.apple.quarantine tickr-macos-arm64
-   ./tickr-macos-arm64
+   xattr -d com.apple.quarantine tickr
+   ./tickr
    ```
-4. *(Optional)* To install it so you can type `tickr` from anywhere:
+3. *(Optional)* To install it so you can type `tickr` from anywhere:
    ```sh
-   ./tickr-macos-arm64 --install
+   ./tickr --install
    ```
 
 ### Linux
 
-If you downloaded the `.tar.gz` archive:
-
 ```sh
-tar -xzf tickr-0.4.1-linux-amd64.tar.gz
-cd tickr-0.4.1-linux-amd64
+tar -xzf tickr-0.4.2-linux-x64.tar.gz
+cd tickr-0.4.2-linux-x64
 ./tickr          # run it right away
 ./install.sh     # or install it to ~/.local/bin (asks before doing anything)
-```
-
-If you downloaded the standalone `tickr` file:
-
-```sh
-chmod +x tickr
-./tickr
-./tickr --install  # optional: install so you can run "tickr" from anywhere
 ```
 
 ---

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.2 — 2026-12-22
+
+- All downloads now share one name format: `tickr-<version>-<system>-<chip>`, for example
+  `tickr-0.4.2-windows-x64.zip`. They are all packed, with the program simply called `tickr`
+  (`tickr.exe` on Windows) and the documents included.
+- `tickr --update` finds releases named `x64` as well as the older `amd64` ones.
+- `make release` builds the Linux, macOS and Windows downloads in one go.
+- Building with `make` works when the project folder has a space in its path.
+
 ## 0.4.1 — 2026-12-22
 
 - Tabs are now switched with **Alt+1–4** instead of 1–4 (`[` / `]` still work). The top bar shows

@@ -13,6 +13,12 @@ import (
 
 var releaseRe = regexp.MustCompile(`^tickr-(\d+\.\d+\.\d+)-linux-([a-z0-9]+)$`)
 
+// archMatches reports whether a release name's CPU part is this computer's.
+// Releases since 0.4.2 say "x64"; older ones used Go's name "amd64".
+func archMatches(name string) bool {
+	return name == runtime.GOARCH || name == "x64" && runtime.GOARCH == "amd64"
+}
+
 // Newest finds the newest unpacked release folder for this computer's CPU
 // type, "tickr-x.y.z-linux-<arch>/tickr", inside dir.
 func Newest(dir string) (exe, version string, err error) {
@@ -22,7 +28,7 @@ func Newest(dir string) (exe, version string, err error) {
 	}
 	for _, e := range entries {
 		m := releaseRe.FindStringSubmatch(e.Name())
-		if m == nil || !e.IsDir() || m[2] != runtime.GOARCH {
+		if m == nil || !e.IsDir() || !archMatches(m[2]) {
 			continue
 		}
 		p := filepath.Join(dir, e.Name(), Name)

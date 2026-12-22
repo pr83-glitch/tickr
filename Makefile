@@ -1,6 +1,6 @@
-VERSION := 0.4.1
+VERSION := 0.4.2
 RELEASE_DIR ?= $(CURDIR)/Release
-LDFLAGS := -s -w -X main.version=$(VERSION) -X main.releaseDir=$(RELEASE_DIR)
+LDFLAGS := -s -w -X main.version=$(VERSION) -X 'main.releaseDir=$(RELEASE_DIR)'
 
 .PHONY: build run test vet release install uninstall clean
 
@@ -17,9 +17,9 @@ test:
 vet:
 	go vet ./...
 
-# Build Release/tickr-<version>-linux-<arch>/ and .tar.gz (+ .sha256)
+# Build the Linux, macOS and Windows downloads into Release/
 release:
-	VERSION=$(VERSION) RELEASE_DIR=$(RELEASE_DIR) ./scripts/release.sh
+	VERSION=$(VERSION) RELEASE_DIR="$(RELEASE_DIR)" ./scripts/release.sh
 
 # Build, then run the interactive installer (asks before changing anything)
 install: build
