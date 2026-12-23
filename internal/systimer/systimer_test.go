@@ -39,12 +39,14 @@ func TestNextAt(t *testing.T) {
 	if tomorrow || at.Day() != 11 {
 		t.Fatal(at, tomorrow)
 	}
-	if WhenText(now, at) != "at 23:45" {
-		t.Fatal(WhenText(now, at))
+	m, _, _ := setup(&now)
+	if got := m.whenText(now, at); got != "at 11:45 PM" {
+		t.Fatal(got)
 	}
+	m.env.Cfg.Clock.Hour24, m.env.Cfg.Clock.LeadingZero = true, true
 	at, _ = NextAt(now, 6, 0)
-	if WhenText(now, at) != "tomorrow 06:00" {
-		t.Fatal(WhenText(now, at))
+	if got := m.whenText(now, at); got != "tomorrow 06:00" {
+		t.Fatal(got)
 	}
 }
 

@@ -119,6 +119,8 @@ type Model struct {
 	opts      Options
 	cfg       config.Config
 	state     config.State
+	baseCfg   config.Config // settings as last loaded or saved by this window
+	baseState config.State  // state as last loaded or saved by this window
 	cfgPath   string
 	statePath string
 	env       *ui.Env
@@ -178,6 +180,7 @@ func New(o Options) *Model {
 	var loadErr error
 	m.cfg, loadErr = config.Load(m.cfgPath)
 	m.state = config.LoadState(m.statePath)
+	m.baseState = m.state
 	m.notifier = &notify.Notifier{Bell: func() {
 		if m.send != nil {
 			m.send(bellMsg{})
@@ -208,6 +211,9 @@ func New(o Options) *Model {
 		m.cfg.Look.Font = config.DefaultFont
 		m.toast("Font " + bad + " not found; using " + config.DefaultFont)
 	}
+	// Taken after the font check: a missing font is only replaced on screen,
+	// the saved choice comes back when the font does.
+	m.baseCfg = m.cfg
 	m.zen = o.Zen || m.cfg.Clock.ZenOnStart
 	if o.TabSet {
 		m.tab = o.Tab
@@ -257,24 +263,36 @@ func (m *Model) saveConfig() {
 func (m *Model) savePending() bool { return m.saveSeq != m.savedSeq }
 
 // Flush writes changed settings now. main calls it after the app exits.
-func (m *Model) Flush() {
+func (m *Model) Flush() error {
 	if !m.saveDue {
-		return
+		return nil
 	}
 	m.saveDue = false
 	cfg := m.cfg
 	if m.cust != nil {
 		cfg = m.cust.ForSave(cfg)
 	}
-	if err := config.Save(m.cfgPath, cfg); err != nil {
-		m.toast("Could not save settings: " + err.Error())
+	base := m.baseCfg
+	if m.cust != nil && m.cust.TakeFontPicked() {
+		base.Look.Font = "" // picked by hand: save it even if it looks unchanged
 	}
+	if err := config.SaveMerged(m.cfgPath, base, cfg); err != nil {
+		m.toast("Could not save settings: " + err.Error())
+		return err
+	}
+	m.baseCfg = cfg
+	return nil
 }
 
+// saveState adds this window's changes to the state file (see MergeState).
 func (m *Model) saveState() {
-	if err := config.SaveState(m.statePath, m.state); err != nil {
+	merged := config.MergeState(m.baseState, m.state, config.LoadState(m.statePath))
+	if err := config.SaveState(m.statePath, merged); err != nil {
 		m.toast("Could not save state: " + err.Error())
+		return
 	}
+	m.state.PomodoroToday = merged.PomodoroToday
+	m.baseState = m.state
 }
 
 func (m *Model) syncNotifier() {
@@ -318,6 +336,7 @@ func (m *Model) setTab(t Tab) {
 
 func (m *Model) setCustomize(on bool) {
 	if !on && m.customizing {
+		m.cust.DropWaiting()
 		for m.cust.Escape() {
 		}
 	}
@@ -444,6 +463,7 @@ func (m *Model) Init() tea.Cmd {
 // Update handles a message.
 func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	cmd := m.update(msg)
+	m.cust.ShowWaiting()
 	// customize may have changed weather settings
 	if m.cust.TakeRefresh() {
 		m.resetWeather()
@@ -493,6 +513,9 @@ func (m *Model) update(msg tea.Msg) tea.Cmd {
 		m.dirty = true
 	case customize.CitiesMsg:
 		m.dirty = true
+		if !m.customizing {
+			return nil // Customize was closed before the answer came
+		}
 		return m.cust.Update(msg)
 	case tea.KeyPressMsg:
 		m.dirty = true
@@ -821,15 +844,17 @@ func (m *Model) tabStatus(t Tab, now time.Time) (string, bool) {
 		}
 	case TabSystem:
 		if m.sys.Armed {
-			return m.env.ClockTime(m.sys.Deadline.Round(0), false), false
+			return m.env.ClockTime(m.sys.EndTime(now), false), false
 		}
 	}
 	return "", false
 }
 
 // header is a clean architectural top bar:
-//   Left:   ◷ tickr (hidden on narrow terminals)
-//   Center: Clock · System · Pomodoro · Timer (with live running readouts)
+//
+//	Left:   ◷ tickr (hidden on narrow terminals)
+//	Center: Clock · System · Pomodoro · Timer (with live running readouts)
+//
 // Below it sits a full-width hairline rule with a bold accent indicator
 // directly beneath the active tab.
 func (m *Model) header(c *ui.Ctx, w int, lay shellLayout, now time.Time) ui.Block {

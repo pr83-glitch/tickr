@@ -467,7 +467,7 @@ func renderWaves(w, h int) []string {
 		frac := (float64(i) + 0.5) / float64(numWaves)
 		centerY := frac * float64(pxH)
 		amp := float64(pxH) * (0.045 + 0.025*math.Sin(float64(i)*1.3))
-		freq := 2.0*math.Pi*(1.4+0.25*math.Mod(float64(i), 3)) / float64(max(1, pxW))
+		freq := 2.0 * math.Pi * (1.4 + 0.25*math.Mod(float64(i), 3)) / float64(max(1, pxW))
 		phase := float64(i) * 0.85
 		for x := 0; x < pxW; x++ {
 			fx := float64(x)
@@ -575,7 +575,7 @@ func renderGrid(w, h int) []string {
 }
 
 func hash2D(x, y, seed int) uint32 {
-	h := uint32(x*374761393 + y*668265263 + seed*2246822519)
+	h := uint32(x)*374761393 + uint32(y)*668265263 + uint32(seed)*2246822519
 	h = (h ^ (h >> 13)) * 1274126177
 	return h ^ (h >> 16)
 }

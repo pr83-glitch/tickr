@@ -30,10 +30,10 @@ type Look struct {
 	Scale             float64 `toml:"scale"`
 	CharSpacing       int     `toml:"char_spacing"`
 	Align             string  `toml:"align"`
-	Theme           string  `toml:"theme"`
-	Accent          string  `toml:"accent"` // "" = use the theme's accent
-	Background      string  `toml:"background"`
-	BackgroundColor string  `toml:"background_color"` // "" = dimmer clock colour
+	Theme             string  `toml:"theme"`
+	Accent            string  `toml:"accent"` // "" = use the theme's accent
+	Background        string  `toml:"background"`
+	BackgroundColor   string  `toml:"background_color"` // "" = dimmer clock colour
 }
 
 type Clock struct {
@@ -278,8 +278,25 @@ func Save(path string, cfg Config) error {
 	return WriteAtomic(path, buf.Bytes())
 }
 
-// WriteAtomic writes data to path via a temp file and rename.
+// followLink returns the file a symlink points to (dotfile managers link
+// config files), so saving updates that file instead of replacing the link.
+func followLink(path string) string {
+	if p, err := filepath.EvalSymlinks(path); err == nil {
+		return p
+	}
+	if t, err := os.Readlink(path); err == nil { // the target does not exist yet
+		if !filepath.IsAbs(t) {
+			t = filepath.Join(filepath.Dir(path), t)
+		}
+		return t
+	}
+	return path
+}
+
+// WriteAtomic writes data to path via a temp file and rename. Symlinks are
+// followed and an existing file keeps its permissions.
 func WriteAtomic(path string, data []byte) error {
+	path = followLink(path)
 	dir := filepath.Dir(path)
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return err
@@ -297,6 +314,9 @@ func WriteAtomic(path string, data []byte) error {
 	if err := f.Close(); err != nil {
 		os.Remove(tmp)
 		return err
+	}
+	if st, err := os.Stat(path); err == nil {
+		_ = os.Chmod(tmp, st.Mode().Perm())
 	}
 	if err := os.Rename(tmp, path); err != nil {
 		os.Remove(tmp)

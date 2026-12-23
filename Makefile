@@ -1,4 +1,4 @@
-VERSION := 0.4.2
+VERSION := 0.4.3
 RELEASE_DIR ?= $(CURDIR)/Release
 LDFLAGS := -s -w -X main.version=$(VERSION) -X 'main.releaseDir=$(RELEASE_DIR)'
 

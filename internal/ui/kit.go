@@ -116,11 +116,7 @@ func (c *Ctx) ButtonW(id, label string, kind ButtonKind, click, inc, dec func() 
 		}
 	default: // Plain
 		st = lipgloss.NewStyle().Foreground(u.Text)
-		if !u.System {
-			st = st.Background(u.Hover)
-		} else {
-			st = st.Background(u.Hover)
-		}
+		st = st.Background(u.Hover)
 	}
 	switch {
 	case id != "" && id == c.Focus:
@@ -158,7 +154,9 @@ func (c *Ctx) Link(id, text string, st lipgloss.Style, focusable bool, click fun
 func (c *Ctx) Dim(s string) Block { return Text(lipgloss.NewStyle().Foreground(c.UI.Dim).Render(s)) }
 
 // Faint renders ultra-quiet structural text.
-func (c *Ctx) Faint(s string) Block { return Text(lipgloss.NewStyle().Foreground(c.UI.Faint).Render(s)) }
+func (c *Ctx) Faint(s string) Block {
+	return Text(lipgloss.NewStyle().Foreground(c.UI.Faint).Render(s))
+}
 
 // Plain renders normal text.
 func (c *Ctx) Plain(s string) Block { return Text(lipgloss.NewStyle().Foreground(c.UI.Text).Render(s)) }

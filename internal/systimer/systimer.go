@@ -121,17 +121,15 @@ func (m *Model) Remaining(now time.Time) time.Duration {
 	return t.Sub(now)
 }
 
-// WhenText is "at 23:30" or "tomorrow 06:00".
-func WhenText(now, t time.Time) string {
-	y1, m1, d1 := now.Date()
-	y2, m2, d2 := t.Date()
-	if y1 == y2 && m1 == m2 && d1 == d2 {
-		return "at " + t.Format("15:04")
-	}
-	return "tomorrow " + t.Format("15:04")
+// EndTime is when the action will happen, as a wall-clock time. It is now +
+// remaining, not the stored deadline: a countdown pauses while the computer
+// is suspended, so the end time moves on after a resume.
+func (m *Model) EndTime(now time.Time) time.Time {
+	return now.Round(0).Add(m.Remaining(now))
 }
 
-// whenText is WhenText in the clock's own format (12/24 hours).
+// whenText is "at 23:30" or "tomorrow 6:00 AM", in the clock's own format
+// (12/24 hours).
 func (m *Model) whenText(now, t time.Time) string {
 	y1, m1, d1 := now.Date()
 	y2, m2, d2 := t.Date()
@@ -254,7 +252,7 @@ func (m *Model) Arm() tea.Cmd {
 	}
 	now := m.env.Now()
 	t, _ := m.Target(now)
-	q := fmt.Sprintf("%s %s?", m.Action.Verb(), WhenText(now, t))
+	q := fmt.Sprintf("%s %s?", m.Action.Verb(), m.whenText(now, t))
 	body := "Tickr must stay open; quitting cancels it.\nYou get a 60-second warning with a Cancel button."
 	if m.Runner.Fake {
 		body += "\n\nFAKE MODE: nothing will really happen."
@@ -272,7 +270,7 @@ func (m *Model) ArmNow(now time.Time) {
 	m.Armed = true
 	m.warnStart = time.Time{}
 	m.lastWall = time.Time{}
-	m.env.Toast(fmt.Sprintf("%s %s", m.Action, WhenText(now, m.Deadline)))
+	m.env.Toast(fmt.Sprintf("%s %s", m.Action, m.whenText(now, m.Deadline)))
 }
 
 // Cancel disarms.
@@ -354,10 +352,7 @@ func (m *Model) View(c *ui.Ctx, w, h int, now time.Time) ui.Block {
 		o.Color, o.Gradient, o.Shadow = c.UI.T.Faint, false, false
 	}
 
-	// now + remaining (not the stored deadline): a countdown pauses while the
-	// computer is suspended, so the end time moves on after a resume.
-	t := now.Round(0).Add(rem)
-	line := fmt.Sprintf("%s %s", m.Action, m.whenText(now, t))
+	line := fmt.Sprintf("%s %s", m.Action, m.whenText(now, m.EndTime(now)))
 
 	var status, button ui.Block
 	if m.Armed {
@@ -461,6 +456,12 @@ func (m *Model) View(c *ui.Ctx, w, h int, now time.Time) ui.Block {
 	}
 	for _, b := range tail {
 		used += b.H()
+	}
+	if used >= h {
+		// Very short window: no blank lines, and the button above the form, so
+		// it is the form that gets cut off and not the button.
+		big := bigtext.Fit(m.env.Countdown(rem), o, w, max(1, h-status.H()-button.H()-form.H()))
+		return ui.VJoin(ui.Center, status, ui.Big(big), button, form)
 	}
 	big := bigtext.Fit(m.env.Countdown(rem), o, w, max(1, h-used))
 	parts := []ui.Block{status}

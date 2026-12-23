@@ -127,7 +127,11 @@ func (m *Model) handleClick(msg tea.MouseClickMsg) tea.Cmd {
 	now := m.now()
 	if m.timer.Flashing(now) {
 		m.timer.StopFlash()
-		return nil
+		// The click only stops the flash, unless a dialog or the system
+		// warning is open: its buttons must work at once.
+		if m.dialog == nil && !m.sys.Warning(now) {
+			return nil
+		}
 	}
 	double := now.Sub(m.lastClick) < 400*1e6 && m.lastClickX == msg.X && m.lastClickY == msg.Y
 	m.lastClick, m.lastClickX, m.lastClickY = now, msg.X, msg.Y

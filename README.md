@@ -55,10 +55,10 @@ Go to the [**Releases** page](https://github.com/pr83-glitch/tickr/releases/late
 
 | Your computer | File to download |
 |---|---|
-| **Windows** (64-bit) | `tickr-0.4.2-windows-x64.zip` |
-| **macOS** (Apple Silicon — M1 or newer) | `tickr-0.4.2-macos-arm64.tar.gz` |
-| **macOS** (older Intel Macs) | `tickr-0.4.2-macos-x64.tar.gz` |
-| **Linux** (64-bit Intel or AMD) | `tickr-0.4.2-linux-x64.tar.gz` |
+| **Windows** (64-bit) | `tickr-0.4.3-windows-x64.zip` |
+| **macOS** (Apple Silicon — M1 or newer) | `tickr-0.4.3-macos-arm64.tar.gz` |
+| **macOS** (older Intel Macs) | `tickr-0.4.3-macos-x64.tar.gz` |
+| **Linux** (64-bit Intel or AMD) | `tickr-0.4.3-linux-x64.tar.gz` |
 
 *(`x64` means a regular 64-bit Intel or AMD computer.)*
 
@@ -77,8 +77,8 @@ Go to the [**Releases** page](https://github.com/pr83-glitch/tickr/releases/late
 1. Open the **Terminal** app, then unpack the file and start Tickr (on an Intel Mac, replace `arm64` with `x64`):
    ```sh
    cd ~/Downloads
-   tar -xzf tickr-0.4.2-macos-arm64.tar.gz
-   cd tickr-0.4.2-macos-arm64
+   tar -xzf tickr-0.4.3-macos-arm64.tar.gz
+   cd tickr-0.4.3-macos-arm64
    ./tickr
    ```
    If your browser already unpacked the download, skip the `tar` line.
@@ -95,8 +95,8 @@ Go to the [**Releases** page](https://github.com/pr83-glitch/tickr/releases/late
 ### Linux
 
 ```sh
-tar -xzf tickr-0.4.2-linux-x64.tar.gz
-cd tickr-0.4.2-linux-x64
+tar -xzf tickr-0.4.3-linux-x64.tar.gz
+cd tickr-0.4.3-linux-x64
 ./tickr          # run it right away
 ./install.sh     # or install it to ~/.local/bin (asks before doing anything)
 ```
@@ -169,7 +169,7 @@ If you installed Tickr with `--install` or `./install.sh`, run:
 tickr --uninstall
 ```
 
-It lets you choose whether to keep your settings or delete them (and makes a safety backup first — nothing is ever deleted without asking). On Windows, simply delete `tickr.exe`.
+It lets you choose whether to keep your settings or delete them (and makes a safety backup of your settings and custom fonts first — nothing is ever deleted without asking). On Windows, simply delete `tickr.exe`.
 
 ---
 
@@ -213,4 +213,4 @@ Tickr is made and maintained by [pr83-glitch](https://github.com/pr83-glitch). F
 
 Tickr's code is released under the [MIT License](LICENSE): you can use, change, and share it freely, as long as you keep the copyright notice. It comes with no warranty.
 
-The built-in fonts keep their own licenses (CC0, CC BY 4.0, SIL OFL 1.1, GPL-2.0, 0BSD, or MIT).
+The built-in fonts keep their own licenses (CC0, CC BY 4.0, SIL OFL 1.1, GPL-2.0, 0BSD, or MIT); see [FONT_LICENSES.txt](FONT_LICENSES.txt).

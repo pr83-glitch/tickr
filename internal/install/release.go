@@ -11,7 +11,12 @@ import (
 	"strings"
 )
 
-var releaseRe = regexp.MustCompile(`^tickr-(\d+\.\d+\.\d+)-linux-([a-z0-9]+)$`)
+var releaseRe = regexp.MustCompile(`^tickr-(\d+\.\d+\.\d+)-([a-z]+)-([a-z0-9]+)$`)
+
+// osMatches reports whether a release name's system part is goos.
+func osMatches(name, goos string) bool {
+	return name == goos || name == "macos" && goos == "darwin"
+}
 
 // archMatches reports whether a release name's CPU part is this computer's.
 // Releases since 0.4.2 say "x64"; older ones used Go's name "amd64".
@@ -19,8 +24,8 @@ func archMatches(name string) bool {
 	return name == runtime.GOARCH || name == "x64" && runtime.GOARCH == "amd64"
 }
 
-// Newest finds the newest unpacked release folder for this computer's CPU
-// type, "tickr-x.y.z-linux-<arch>/tickr", inside dir.
+// Newest finds the newest unpacked release folder for this computer's system
+// and CPU type, "tickr-x.y.z-<system>-<arch>/tickr", inside dir.
 func Newest(dir string) (exe, version string, err error) {
 	entries, err := os.ReadDir(dir)
 	if err != nil {
@@ -28,12 +33,12 @@ func Newest(dir string) (exe, version string, err error) {
 	}
 	for _, e := range entries {
 		m := releaseRe.FindStringSubmatch(e.Name())
-		if m == nil || !e.IsDir() || !archMatches(m[2]) {
+		if m == nil || !e.IsDir() || !osMatches(m[2], runtime.GOOS) || !archMatches(m[3]) {
 			continue
 		}
-		p := filepath.Join(dir, e.Name(), Name)
+		p := filepath.Join(dir, e.Name(), ExeName)
 		st, err := os.Stat(p)
-		if err != nil || !st.Mode().IsRegular() || st.Mode()&0o111 == 0 {
+		if err != nil || !st.Mode().IsRegular() || (runtime.GOOS != "windows" && st.Mode()&0o111 == 0) {
 			continue
 		}
 		if version == "" || CompareVersions(m[1], version) > 0 {

@@ -11,14 +11,25 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"time"
 
 	"tickr/internal/config"
 )
 
-// Name is the executable's file name.
+// Name is the program's name.
 const Name = "tickr"
+
+// ExeName is the executable's file name ("tickr.exe" on Windows).
+var ExeName = exeName(runtime.GOOS)
+
+func exeName(goos string) string {
+	if goos == "windows" {
+		return Name + ".exe"
+	}
+	return Name
+}
 
 // ErrCancelled is returned when the user says no.
 var ErrCancelled = errors.New("cancelled, nothing was changed")
@@ -96,7 +107,7 @@ func tilde(p string) string {
 
 func expand(p string) string {
 	p = strings.TrimSpace(p)
-	if p == "~" || strings.HasPrefix(p, "~/") {
+	if p == "~" || strings.HasPrefix(p, "~/") || strings.HasPrefix(p, "~"+string(os.PathSeparator)) {
 		home, _ := os.UserHomeDir()
 		p = filepath.Join(home, p[1:])
 	}
@@ -118,7 +129,7 @@ func Install(o Options) error {
 	}
 	if !o.Yes && o.BinDir == "" {
 		c.say("Tickr will be installed to:")
-		c.say("  %s", c.bold(tilde(filepath.Join(dir, Name))))
+		c.say("  %s", c.bold(tilde(filepath.Join(dir, ExeName))))
 		c.say("")
 		fmt.Fprintf(c.out, "%s %s ", "Install here?", c.dim("[Enter/y = yes · c = choose another folder · n/Esc = cancel]"))
 	ask:
@@ -141,7 +152,7 @@ func Install(o Options) error {
 			}
 		}
 	}
-	target := filepath.Join(dir, Name)
+	target := filepath.Join(dir, ExeName)
 
 	if o.Exe == "" {
 		return errors.New("could not find the running tickr executable")
@@ -208,8 +219,13 @@ func Install(o Options) error {
 		c.say("")
 		c.say("%s %s is not in your PATH, so typing %s will not find it yet.", c.warn("!"), tilde(dir), c.bold("tickr"))
 		c.say("  Tickr does not change your shell settings. To add the folder yourself:")
-		c.say("    fish:      %s", c.bold("fish_add_path "+tilde(dir)))
-		c.say("    bash/zsh:  add %s to ~/.bashrc or ~/.zshrc", c.bold(`export PATH="`+dirForShell(dir)+`:$PATH"`))
+		if runtime.GOOS == "windows" {
+			c.say("    open Start, search for \"environment variables\", and add this to Path:")
+			c.say("    %s", c.bold(dir))
+		} else {
+			c.say("    fish:      %s", c.bold("fish_add_path "+tilde(dir)))
+			c.say("    bash/zsh:  add %s to ~/.bashrc or ~/.zshrc", c.bold(`export PATH="`+dirForShell(dir)+`:$PATH"`))
+		}
 		c.say("  Until then run it as %s", c.bold(target))
 	} else {
 		c.say("  Start it with: %s", c.bold("tickr"))
@@ -222,7 +238,7 @@ func Install(o Options) error {
 // type the file path) unless it is a folder.
 func binDir(p string) string {
 	dir := expand(p)
-	if filepath.Base(dir) == Name {
+	if b := filepath.Base(dir); b == Name || b == ExeName {
 		if st, err := os.Stat(dir); err != nil || !st.IsDir() {
 			dir = filepath.Dir(dir)
 		}
@@ -250,7 +266,7 @@ func Uninstall(o Options) error {
 	target := ""
 	switch {
 	case o.BinDir != "":
-		target = filepath.Join(binDir(o.BinDir), Name)
+		target = filepath.Join(binDir(o.BinDir), ExeName)
 	case hasReceipt:
 		target = receipt.Path
 	default:
@@ -290,6 +306,9 @@ func Uninstall(o Options) error {
 	}
 	c.say("Settings and data:    %s", c.bold(tilde(dataDirs[0])+", "+tilde(dataDirs[1])))
 	c.say("                      %s", c.dim("(the data folder also holds backups of replaced versions)"))
+	if n := customFonts(); n > 0 {
+		c.say("                      %s", c.dim(fmt.Sprintf("(the settings folder also holds your custom fonts: %d)", n)))
+	}
 	c.say("")
 
 	deleteData := false
@@ -321,7 +340,7 @@ func Uninstall(o Options) error {
 
 	if exeThere {
 		dropReceipt() // checked before the file is gone
-		if err := os.Remove(target); err != nil {
+		if err := removeExe(target); err != nil {
 			return fmt.Errorf("could not remove %s: %w", tilde(target), err)
 		}
 		c.say("%s Removed %s", c.good("✓"), tilde(target))
@@ -330,12 +349,12 @@ func Uninstall(o Options) error {
 	}
 
 	if deleteData {
-		safe, err := safetyBackup(dataDirs)
+		safe, err := safetyBackup()
 		if err != nil {
 			return fmt.Errorf("could not make a safety backup, settings were kept: %w", err)
 		}
 		if safe != "" {
-			c.say("  Safety copy of your settings: %s", tilde(safe))
+			c.say("  Safety copy of your settings and custom fonts: %s", tilde(safe))
 		}
 		for _, d := range dataDirs {
 			if err := os.RemoveAll(d); err != nil {
@@ -356,7 +375,7 @@ func Update(o Options) error {
 	c := newConsole(o.In, o.Out, o.NoColor)
 	c.logo(o.Version)
 	if o.ReleaseDir == "" {
-		return errors.New("no release folder is known. Set TICKR_RELEASE_DIR to the folder that holds the tickr-x.y.z-linux-* releases")
+		return errors.New("no release folder is known. Set TICKR_RELEASE_DIR to the folder that holds the unpacked tickr-x.y.z-* releases")
 	}
 	newest, ver, err := Newest(expand(o.ReleaseDir))
 	if err != nil {
@@ -377,7 +396,7 @@ func Update(o Options) error {
 	}
 	c.say("Update found: %s → %s", o.Version, c.bold(ver))
 	c.say("  from %s", tilde(newest))
-	c.say("  into %s", tilde(filepath.Join(dir, Name)))
+	c.say("  into %s", tilde(filepath.Join(dir, ExeName)))
 	if !o.Yes && !c.yesNo("Update now?") {
 		return ErrCancelled
 	}
@@ -419,7 +438,8 @@ func onPath(dir string) bool {
 		if p == "" {
 			continue
 		}
-		if filepath.Clean(expand(p)) == filepath.Clean(dir) {
+		a, b := filepath.Clean(expand(p)), filepath.Clean(dir)
+		if a == b || runtime.GOOS == "windows" && strings.EqualFold(a, b) {
 			return true
 		}
 	}
@@ -459,25 +479,81 @@ func backupFile(path, ver string) (string, error) {
 		ver = "unknown"
 	}
 	dst := filepath.Join(BackupDir(), fmt.Sprintf("tickr-%s-%s", ver, time.Now().Format("20060102-150405")))
+	dst += filepath.Ext(ExeName)
 	return dst, copyFile(path, dst, 0o755, nil)
 }
 
-// safetyBackup copies config.toml and state.json before settings are deleted.
-// It goes next to the state folder (which is about to be removed).
-func safetyBackup(dirs []string) (string, error) {
+// removeExe deletes an executable. Windows does not delete a program that is
+// running (such as "tickr --uninstall" itself) but does let it be moved, so
+// there it is moved to the temporary folder instead.
+func removeExe(path string) error {
+	err := os.Remove(path)
+	if err == nil || runtime.GOOS != "windows" {
+		return err
+	}
+	old := filepath.Join(os.TempDir(), fmt.Sprintf("tickr-old-%d.exe", time.Now().UnixNano()))
+	if os.Rename(path, old) == nil {
+		return nil
+	}
+	return err
+}
+
+// customFonts counts the files in the settings folder's fonts folder.
+func customFonts() int {
+	n := 0
+	entries, _ := os.ReadDir(filepath.Join(config.ConfigDir(), "fonts"))
+	for _, e := range entries {
+		if !e.IsDir() {
+			n++
+		}
+	}
+	return n
+}
+
+// safetyBackup copies everything in the settings folder (config.toml, custom
+// fonts, ...) and state.json before they are deleted. The copy goes next to
+// the state folder (which is about to be removed). Any file that cannot be
+// copied is an error, so nothing is deleted without a copy.
+func safetyBackup() (string, error) {
 	dst := filepath.Join(filepath.Dir(config.StateDir()), "tickr-settings-backup-"+time.Now().Format("20060102-150405"))
 	copied := false
-	for _, src := range []string{config.Path(), config.StatePath()} {
-		if _, err := os.Stat(src); err != nil {
-			continue
+	add := func(src, rel string) error {
+		st, err := os.Stat(src)
+		if errors.Is(err, os.ErrNotExist) {
+			return nil // missing, or a link to nothing
 		}
-		if err := os.MkdirAll(dst, 0o755); err != nil {
-			return "", err
+		if err != nil {
+			return err
 		}
-		if err := copyFile(src, filepath.Join(dst, filepath.Base(src)), 0o644, nil); err != nil {
-			return "", err
+		if !st.Mode().IsRegular() {
+			return nil // deleting a linked folder only removes the link
+		}
+		to := filepath.Join(dst, rel)
+		if err := os.MkdirAll(filepath.Dir(to), 0o755); err != nil {
+			return err
 		}
 		copied = true
+		return copyFile(src, to, 0o644, nil)
+	}
+	if root, err := filepath.EvalSymlinks(config.ConfigDir()); err == nil {
+		err := filepath.WalkDir(root, func(p string, d os.DirEntry, err error) error {
+			if err != nil || d.IsDir() {
+				return err
+			}
+			rel, err := filepath.Rel(root, p)
+			if err != nil {
+				return err
+			}
+			return add(p, rel)
+		})
+		if err != nil {
+			return "", err
+		}
+	} else if !errors.Is(err, os.ErrNotExist) {
+		return "", err
+	}
+	if err := add(config.StatePath(), filepath.Base(config.StatePath())); err != nil {
+		return "", err
 	}
 	if !copied {
 		return "", nil
@@ -499,6 +575,14 @@ func copyExe(c *console, src, dst string) error {
 	if err != nil {
 		_ = os.Remove(tmp)
 		return fmt.Errorf("copy failed, nothing was changed: %w", err)
+	}
+	if runtime.GOOS == "windows" {
+		if _, err := os.Lstat(dst); err == nil {
+			if err := removeExe(dst); err != nil {
+				_ = os.Remove(tmp)
+				return fmt.Errorf("could not replace %s: %w", tilde(dst), err)
+			}
+		}
 	}
 	if err := os.Rename(tmp, dst); err != nil {
 		_ = os.Remove(tmp)

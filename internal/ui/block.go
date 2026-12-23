@@ -461,22 +461,6 @@ func CompositeOver(bg, fg Block, halo int) Block {
 	return Block{Lines: lines, W: w, Zones: fg.Zones}
 }
 
-// Box draws a rounded border with padding around b.
-func Box(b Block, border, bg lipgloss.Style, padX, padY int) Block {
-	st := lipgloss.NewStyle().Border(lipgloss.RoundedBorder()).
-		BorderForeground(border.GetForeground()).Padding(padY, padX)
-	if bgc := bg.GetBackground(); bgc != nil {
-		st = st.Background(bgc).BorderBackground(bgc)
-	}
-	inner := Block{Lines: make([]string, b.H()), W: b.W, Zones: b.Zones}
-	for i, l := range b.Lines {
-		inner.Lines[i] = padRight(l, b.W)
-	}
-	out := Text(st.Render(inner.String()))
-	out.Zones = shift(b.Zones, 1+padX, 1+padY)
-	return out
-}
-
 // TitledBox draws a rounded border with an embedded title in the top edge.
 // title is pre-styled; right is optional pre-styled right-edge metadata.
 func TitledBox(b Block, title, right string, border, bg lipgloss.Style, padX, padY int) Block {
@@ -493,12 +477,8 @@ func TitledBox(b Block, title, right string, border, bg lipgloss.Style, padX, pa
 		contentW = minContent
 	}
 	bgc := bg.GetBackground()
-	bSt := lipgloss.NewStyle().Foreground(border.GetForeground())
-	fillSt := lipgloss.NewStyle()
-	if bgc != nil {
-		bSt = bSt.Background(bgc)
-		fillSt = fillSt.Background(bgc)
-	}
+	bSt := lipgloss.NewStyle().Foreground(border.GetForeground()).Background(bgc)
+	fillSt := lipgloss.NewStyle().Background(bgc)
 
 	var top string
 	if tw == 0 && rw == 0 {

@@ -1,5 +1,35 @@
 # Changelog
 
+## 0.4.3 — 2026-12-23
+
+Bug fixes.
+
+**Settings and data**
+- Uninstalling with “delete settings” also puts your custom fonts in the safety copy, and says
+  that they are in the settings folder. Nothing is deleted if a file cannot be copied.
+- Two open Tickr windows no longer undo each other's settings or today's Pomodoro count.
+- City search results that arrive while the theme menu or font gallery is open wait until it is
+  closed. Before, later theme, colour or font changes could silently not be saved.
+- If a custom font is missing, the default is shown but your choice is kept for when it returns.
+- A `config.toml` that is a symlink (dotfiles) stays a symlink when settings are saved.
+- A settings file that cannot be read is no longer overwritten with defaults.
+
+**System timer**
+- The confirmation shows the time in your clock's format (2:14 PM or 14:14).
+- The first click on Cancel works even while a finished timer is flashing.
+- The Start button is always visible, also in very short windows.
+- The end time in the top bar is right after the computer was suspended.
+
+**Font gallery**
+- Tiles are bigger and samples shrink to fit, so the fonts are shown instead of plain text.
+
+**Install and downloads**
+- Windows: `tickr.exe --install` keeps the `.exe` ending, and uninstall works while Tickr is the
+  program being removed (not yet tested on a real Windows computer).
+- `tickr --update` also finds macOS and Windows releases.
+- The downloads include the licences of the built-in fonts (`FONT_LICENSES.txt`).
+- Tickr can be built for 32-bit computers.
+
 ## 0.4.2 — 2026-12-22
 
 - All downloads now share one name format: `tickr-<version>-<system>-<chip>`, for example

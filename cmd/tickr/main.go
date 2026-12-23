@@ -21,7 +21,7 @@ import (
 )
 
 // version is set by the Makefile: -ldflags "-X main.version=..."
-var version = "0.4.2"
+var version = "0.4.3"
 
 // releaseDir is where --update looks for new releases. The Makefile sets it
 // to the project's Release folder; TICKR_RELEASE_DIR overrides it.
@@ -156,7 +156,10 @@ Press ? inside the app for all keys.
 	p := tea.NewProgram(m, popts...)
 	m.Attach(p)
 	_, err := p.Run()
-	m.Flush() // write settings changed in the last moments
+	// write settings changed in the last moments
+	if serr := m.Flush(); serr != nil {
+		fmt.Fprintln(os.Stderr, "tickr: could not save settings:", serr)
+	}
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "tickr:", err)
 		os.Exit(1)

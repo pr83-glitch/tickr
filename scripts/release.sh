@@ -25,6 +25,12 @@ for f in "$release_dir/tickr-$version-"*; do
   exit 1
 done
 
+# Every download must carry the licences, so a missing file stops the release.
+docs="README.md CHANGELOG.md LICENSE THIRD_PARTY_LICENSES.txt FONT_LICENSES.txt"
+for f in $docs; do
+  [ -f "$f" ] || { echo "$f is missing; nothing was changed." >&2; exit 1; }
+done
+
 go vet ./...
 go test ./... -count=1
 stage=$(mktemp -d)
@@ -41,11 +47,9 @@ build() {
 
 # fill DIR: add the documents that go with every download.
 fill() {
-  for f in README.md CHANGELOG.md LICENSE THIRD_PARTY_LICENSES.txt; do
-    if [ -f "$f" ]; then
-      cp "$f" "$1/"
-      chmod 644 "$1/$f"
-    fi
+  for f in $docs; do
+    cp "$f" "$1/"
+    chmod 644 "$1/$f"
   done
 }
 

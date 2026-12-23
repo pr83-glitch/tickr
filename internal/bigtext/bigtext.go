@@ -45,9 +45,6 @@ type Result struct {
 	Scale float64
 }
 
-// charset is what a face supports.
-const charset = "0123456789: "
-
 var (
 	mu       sync.Mutex
 	fonts    = map[string]*ansifonts.Font{}

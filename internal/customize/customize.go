@@ -51,6 +51,8 @@ type Model struct {
 	previewFont string
 	// previewLook restores theme/clock colours when cancelling the theme popup.
 	previewLook *config.Look
+	fontPicked  bool       // a font was chosen since the last save
+	waiting     *CitiesMsg // city results held back while another picker is open
 }
 
 // list is a searchable pick list: the font gallery (grid), the theme popup
@@ -456,6 +458,13 @@ func (m *Model) TakeRefresh() bool {
 	return r
 }
 
+// TakeFontPicked reports (once) that the user chose a font.
+func (m *Model) TakeFontPicked() bool {
+	p := m.fontPicked
+	m.fontPicked = false
+	return p
+}
+
 // --- theme popup menu -----------------------------------------------------
 
 func (m *Model) openThemePicker() tea.Cmd {
@@ -624,6 +633,7 @@ func (m *Model) openFontPicker() tea.Cmd {
 	l.onPick = func(f string) {
 		m.env.Cfg.Look.Font = f
 		m.previewFont = ""
+		m.fontPicked = true
 		m.save()
 		m.picker = nil
 		if f != orig {
@@ -674,6 +684,13 @@ func (m *Model) Update(msg tea.Msg) tea.Cmd {
 		m.env.OpenMessage("No city found", "Nothing matched \""+cm.Query+"\". Try another spelling.")
 		return nil
 	}
+	if m.picker != nil && (m.picker.grid || m.picker.popup) {
+		// Replacing an open font or theme picker would leave its preview
+		// behind, so the results wait until it is closed.
+		m.waiting = &cm
+		m.env.Toast("City results are ready · close this menu to see them")
+		return nil
+	}
 	l := &list{title: "Pick a city"}
 	for i, p := range cm.Places {
 		l.items = append(l.items, fmt.Sprint(i))
@@ -696,6 +713,18 @@ func (m *Model) Update(msg tea.Msg) tea.Cmd {
 	m.picker = l
 	return nil
 }
+
+// ShowWaiting opens held-back city results once no picker is open.
+func (m *Model) ShowWaiting() {
+	if m.waiting != nil && m.picker == nil {
+		cm := *m.waiting
+		m.waiting = nil
+		m.Update(cm)
+	}
+}
+
+// DropWaiting forgets held-back city results (Customize is closing).
+func (m *Model) DropWaiting() { m.waiting = nil }
 
 // --- keys -----------------------------------------------------------------
 
@@ -1144,6 +1173,27 @@ func (m *Model) listView(c *ui.Ctx, w, h int) ui.Block {
 // sampleText is what each gallery tile shows.
 const sampleText = "12:34"
 
+// fitSample draws the sample for a tile. A font too wide for it gets tighter
+// spacing, then fewer digits; plain text (which says nothing about the font)
+// is the last resort.
+func fitSample(o bigtext.Options, w, h int) bigtext.Result {
+	r := bigtext.Fit(sampleText, o, w, h)
+	for _, text := range []string{sampleText, "123", "12", "1"} {
+		for _, sp := range []int{o.Spacing, 1, 0} {
+			if !r.Plain {
+				return r
+			}
+			oo := o
+			oo.Spacing = min(sp, o.Spacing)
+			r = bigtext.Fit(text, oo, w, h)
+		}
+	}
+	if r.Plain {
+		return bigtext.Fit(sampleText, o, w, h)
+	}
+	return r
+}
+
 // galleryView shows every font as a specimen tile with a live sample, in rows.
 func (m *Model) galleryView(c *ui.Ctx, w, h int, now time.Time) ui.Block {
 	l := m.picker
@@ -1195,14 +1245,18 @@ func (m *Model) galleryView(c *ui.Ctx, w, h int, now time.Time) ui.Block {
 	}
 	foot := ui.HJoin(0, ui.Text(credit), ui.Empty(max(1, w-ui.Width(credit)-buttons.W), 1), buttons)
 
-	// tile size: as many columns as fit (tiles at least 28 wide)
+	// tile size: as many columns as fit (tiles at least 36 wide,
+	// so most fonts can show the whole sample)
 	const gap = 1
-	cols := max(1, min(5, (w+gap)/(28+gap)))
+	cols := max(1, min(5, (w+gap)/(36+gap)))
 	tileW := (w - gap*(cols-1)) / cols
 	fixed := head.H() + foot.H() + 2 // + spacer and scroll line
-	sampleH := 4
+	// 8 lines are enough for every font. Keep two rows of tiles (with room for
+	// the preview above when tiles are tall); short windows get one tall row,
+	// as in tiles under 5 lines half of the fonts would not fit.
+	sampleH := max(4, min(8, h-fixed-2))
 	for _, sh := range []int{8, 7, 6, 5} {
-		if h-fixed-7 >= 3*(sh+2) || (sh == 5 && h-fixed >= 2*(sh+2)) {
+		if h-fixed-7 >= 2*(sh+2) || (sh == 5 && h-fixed >= 2*(sh+2)) {
 			sampleH = sh
 			break
 		}
@@ -1289,7 +1343,7 @@ func (m *Model) tile(c *ui.Ctx, l *list, idx, w, h int, o bigtext.Options) ui.Bl
 	label = ansi.Truncate(label, max(1, w-6), "…")
 	top := border.Render("╭─ ") + nameSt.Render(label) + border.Render(" "+strings.Repeat("─", max(0, w-5-ui.Width(label)))+"╮")
 	o.Font = name
-	sample := ui.Big(bigtext.Fit(sampleText, o, max(1, w-4), max(1, h-2)))
+	sample := ui.Big(fitSample(o, max(1, w-4), max(1, h-2)))
 	inner := ui.Place(max(1, w-2), max(1, h-2), ui.Center, ui.Center, sample)
 	lines := []string{top}
 	for _, ln := range inner.Lines {
